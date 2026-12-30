@@ -3,14 +3,14 @@
  * grid-cost-card:     how much the grid (any supplier) is costing, ticking every second
  * Both are configured from the visual editor: entities, price per kWh from your bill, supplier name, currency.
  */
-const EMC_VERSION = "1.0.1";
+const EMC_VERSION = "1.0.2";
 
 const EMC_I18N = {
   en: {
     savings_name: "Solar savings", cost_name: (g) => `${g} cost`, grid_default: "Grid",
     on_solar: (r) => `Solar · +${r}/h`, waiting: "Solar · waiting for load", house_on: (g, r) => `House on ${g} · spending ${r}/h`,
     grid_idle: (g) => `${g} not in use`, grid_spending: (r) => `Spending ${r}/h now`,
-    today: "today", total: "total",
+    today: "today", total: "total", not_found: "Entity not found",
     f: { name: "Name", power: "Live power sensor (W)", grid_power: "Grid power sensor (W) — stops savings while the house is on the grid",
       price: "Price per kWh (from your bill)", price_entity: "…or a price entity (overrides the number)", total: "Money total entity (optional)",
       energy: "Energy counter (kWh) — used when no money total is set", grid_name: "Grid / supplier name", currency: "Currency symbol",
@@ -21,7 +21,7 @@ const EMC_I18N = {
     savings_name: "Risparmio fotovoltaico", cost_name: (g) => `Costo ${g}`, grid_default: "Rete",
     on_solar: (r) => `Fotovoltaico · +${r}/h`, waiting: "Fotovoltaico · in attesa di consumi", house_on: (g, r) => `Casa su ${g} · spesa ${r}/h`,
     grid_idle: (g) => `${g} non in uso`, grid_spending: (r) => `Spesa adesso ${r}/h`,
-    today: "oggi", total: "totale",
+    today: "oggi", total: "totale", not_found: "Entità non trovata",
     f: { name: "Nome", power: "Sensore potenza in tempo reale (W)", grid_power: "Sensore potenza rete (W) — ferma il risparmio quando la casa è sulla rete",
       price: "Prezzo al kWh (dalla bolletta)", price_entity: "…oppure un'entità con il prezzo (vince sul numero)", total: "Entità con il totale in denaro (facoltativa)",
       energy: "Contatore energia (kWh) — usato se manca il totale in denaro", grid_name: "Nome della rete / fornitore", currency: "Simbolo valuta",
@@ -30,6 +30,7 @@ const EMC_I18N = {
   },
 };
 
+const emcOwn = (t, k) => typeof k === "string" && Object.prototype.hasOwnProperty.call(t, k);
 const emcEsc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
 
 class EnergyMoneyCard extends HTMLElement {
@@ -38,7 +39,7 @@ class EnergyMoneyCard extends HTMLElement {
   setConfig(config) {
     const mode = this.constructor._mode;
     const lg = config.language || config.lang;
-    const lang = EMC_I18N[lg] ? lg : "en";
+    const lang = emcOwn(EMC_I18N, lg) ? lg : "en";
     this._L = EMC_I18N[lang];
     if (!config.power) throw new Error("'power' is required");
     const grid_name = config.grid_name || this._L.grid_default;
@@ -60,7 +61,23 @@ class EnergyMoneyCard extends HTMLElement {
   connectedCallback() { this._last = Date.now(); this._timer = setInterval(() => this._tick(), 1000); }
   disconnectedCallback() { clearInterval(this._timer); }
 
-  set hass(h) { this._h = h; if (!this._built) this._build(); this._sync(); }
+  set hass(h) { this._h = h; if (!this._built) this._build(); if (this._nf()) return; this._sync(); }
+
+  _nf() { // main entity missing: say so inside the card, recover by itself when it appears
+    const id = this._c.power, miss = !(this._h && this._h.states && this._h.states[id]);
+    const card = this.shadowRoot.getElementById("card"), inn = card.querySelector(".in");
+    let m = this.shadowRoot.getElementById("nf");
+    if (miss) {
+      if (!m) {
+        m = document.createElement("div"); m.id = "nf";
+        m.style.cssText = "position:relative;z-index:2;padding:2.9cqw 3.7cqw;color:#ffb3c1;font:600 2.9cqw var(--primary-font-family, Roboto, sans-serif);overflow-wrap:anywhere";
+        card.insertBefore(m, inn);
+      }
+      m.textContent = `${this._L.not_found}: ${id}`;
+      inn.style.display = "none"; card.classList.add("red");
+    } else if (m) { m.remove(); inn.style.display = ""; card.classList.remove("red"); }
+    return miss;
+  }
 
   _n(id) { const s = id && this._h && this._h.states[id]; if (!s) return null; const v = parseFloat(s.state); return isNaN(v) ? null : v; }
   _price() { const e = this._c.price_entity ? this._n(this._c.price_entity) : null; return Math.max(0, e !== null ? e : (parseFloat(this._c.price) || 0)); }
@@ -97,7 +114,7 @@ class EnergyMoneyCard extends HTMLElement {
   }
 
   _tick() {
-    if (!this._built || this._base === undefined) return;
+    if (!this._built || this._base === undefined || this.shadowRoot.getElementById("nf")) return;
     const now = Date.now(), dt = Math.min(5, (now - this._last) / 1000);
     this._last = now;
     this._extra = Math.min(this._cap(), this._extra + this._rate() * dt);
@@ -195,11 +212,11 @@ const emcFirstW = (h) => Object.keys((h && h.states) || {}).find((id) => id.star
 
 class SolarSavingsCard extends EnergyMoneyCard {
   static _mode = "savings";
-  static getStubConfig(h) { return { power: emcFirstW(h), grid_power: "", price: 0.25, energy: "", currency: "€" }; }
+  static getStubConfig(h) { return { power: emcFirstW(h) }; }
 }
 class GridCostCard extends EnergyMoneyCard {
   static _mode = "cost";
-  static getStubConfig(h) { return { power: emcFirstW(h), price: 0.25, energy: "", currency: "€", period: "today" }; }
+  static getStubConfig(h) { return { power: emcFirstW(h) }; }
 }
 
 // Visual editor: everything (entities, price from your bill, supplier name, currency) is set from the card settings
@@ -207,7 +224,7 @@ class EnergyMoneyCardEditor extends HTMLElement {
   setConfig(config) { this._config = { ...config }; this._render(); }
   set hass(h) { this._hass = h; if (this._form) this._form.hass = h; }
   _render() {
-    const L = EMC_I18N[this._config.language || this._config.lang] || EMC_I18N.en, f = L.f;
+    const lg = this._config.language || this._config.lang, L = emcOwn(EMC_I18N, lg) ? EMC_I18N[lg] : EMC_I18N.en, f = L.f;
     const ent = (d) => ({ entity: d ? { domain: d } : {} });
     const schema = [
       { name: "name", selector: { text: {} } },

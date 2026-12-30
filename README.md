@@ -32,10 +32,10 @@ Both cards share the same options and the same visual editor.
 
 ## Installation
 
-**Home Assistant Marketplace (2026.11 and newer):** Settings → Marketplace, search for *Energy Money Cards* and install it.
-If it is not in the catalog yet, use **Add from link** with `https://github.com/airox2001/energy-money-cards` (type: Dashboard).
+Search for **Energy Money Cards** in HACS / Marketplace and install it:
 
-**HACS (2026.10 and older):** HACS → ⋮ → Custom repositories → `https://github.com/airox2001/energy-money-cards`, category **Dashboard**, then install *Energy Money Cards*.
+- **Home Assistant Marketplace (2026.11 and newer):** Settings → Marketplace, search for *Energy Money Cards* and install it.
+- **HACS (2026.10 and older):** open HACS, search for *Energy Money Cards* and download it.
 
 **Manual:** copy `energy-money-cards.js` to `/config/www/` and add the resource `/local/energy-money-cards.js` (JavaScript module) in Settings → Dashboards → Resources.
 
@@ -118,6 +118,7 @@ cards:
 ## Good to know
 
 - The cards only **display** money: they do not store anything. The live part between two sensor updates is an estimate (power × price × time); when `total` or `energy` changes, the card starts again from the real value. A smaller value (daily reset) is taken as a reset.
+- If the `power` entity does not exist (a typo, a renamed sensor), the card says **Entity not found: `<id>`** (in Italian **Entità non trovata: `<id>`**) and recovers by itself when the entity appears.
 - Set `total` or `energy`: without them the counter starts from 0 and the live estimate stops at `step_kwh` worth of money.
 - Money totals per day, month and year are easy to make with **Utility Meter** helpers on a money sensor, or with template sensors (`kWh × price`).
 - The price is shown with four decimals, the totals with two. Italian uses a decimal comma.
@@ -134,9 +135,8 @@ Due schede per Home Assistant che trasformano l'energia in **soldi, in diretta**
 
 ![Le due schede in italiano (dati di prova)](images/italian.png)
 
-**Installazione:** Impostazioni → Marketplace, cerca *Energy Money Cards* e installala.
-Se non c'è ancora, aggiungila da link (**Add from link**) con `https://github.com/airox2001/energy-money-cards` (tipo: Dashboard).
-Con HACS (Home Assistant 2026.10 e precedenti): HACS → ⋮ → Repository personalizzati, stesso link, categoria **Dashboard**.
+**Installazione:** cerca **Energy Money Cards** in HACS / Marketplace e installala (Impostazioni → Marketplace da Home Assistant 2026.11; con HACS, nelle versioni precedenti, apri HACS e cercala).
+Se l'entità `power` non esiste, la scheda scrive «Entità non trovata: `<id>`» e si riprende da sola quando l'entità compare.
 
 **Configurazione:** dall'editor visuale, oppure in YAML:
 
