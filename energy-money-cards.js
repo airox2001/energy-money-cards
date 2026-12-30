@@ -3,7 +3,7 @@
  * grid-cost-card:     how much the grid (any supplier) is costing, ticking every second
  * Both are configured from the visual editor: entities, price per kWh from your bill, supplier name, currency.
  */
-const EMC_VERSION = "1.0.0";
+const EMC_VERSION = "1.0.1";
 
 const EMC_I18N = {
   en: {
@@ -195,11 +195,11 @@ const emcFirstW = (h) => Object.keys((h && h.states) || {}).find((id) => id.star
 
 class SolarSavingsCard extends EnergyMoneyCard {
   static _mode = "savings";
-  static getStubConfig(h) { return { power: emcFirstW(h), grid_power: "", price: 0.25, energy: "", grid_name: "Grid", currency: "€" }; }
+  static getStubConfig(h) { return { power: emcFirstW(h), grid_power: "", price: 0.25, energy: "", currency: "€" }; }
 }
 class GridCostCard extends EnergyMoneyCard {
   static _mode = "cost";
-  static getStubConfig(h) { return { power: emcFirstW(h), price: 0.25, energy: "", grid_name: "Grid", currency: "€", period: "today" }; }
+  static getStubConfig(h) { return { power: emcFirstW(h), price: 0.25, energy: "", currency: "€", period: "today" }; }
 }
 
 // Visual editor: everything (entities, price from your bill, supplier name, currency) is set from the card settings
